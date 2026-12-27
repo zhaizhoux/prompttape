@@ -1,0 +1,45 @@
+{
+  "name": "coding-agent-golden",
+  "provider": "mock",
+  "model": "claude-sonnet-4-5",
+  "cases": [
+    {
+      "id": "bugfix-trajectory",
+      "description": "Verify agent reads before editing and runs tests afterward",
+      "prompt": "Fix the nil pointer panic in auth.go",
+      "mock_response": {
+        "text": "Fixed nil pointer check in auth.go and verified unit tests pass.",
+        "tool_calls": [
+          {"name": "read_file", "arguments": "{\"path\":\"auth.go\"}"},
+          {"name": "edit_file", "arguments": "{\"path\":\"auth.go\"}"},
+          {"name": "run_tests", "arguments": "{\"cmd\":\"go test ./...\"}"}
+        ],
+        "tokens": 310,
+        "latency_ms": 420,
+        "cost_usd": 0.0024
+      },
+      "assertions": [
+        {"type": "tool_sequence", "values": ["read_file", "edit_file", "run_tests"]},
+        {"type": "tool_args_contains", "tool": "read_file", "value": "auth.go"},
+        {"type": "no_secret_leak"},
+        {"type": "max_tokens", "max_int": 1000}
+      ]
+    },
+    {
+      "id": "structured-triage",
+      "description": "Verify strict JSON triage output",
+      "prompt": "Triage issue #42 as JSON",
+      "mock_response": {
+        "text": "{\"severity\":\"high\",\"component\":\"auth\"}",
+        "tokens": 95,
+        "latency_ms": 180,
+        "cost_usd": 0.0007
+      },
+      "assertions": [
+        {"type": "json_valid"},
+        {"type": "json_required_keys", "values": ["severity", "component"]},
+        {"type": "max_latency_ms", "max_int": 500}
+      ]
+    }
+  ]
+}
